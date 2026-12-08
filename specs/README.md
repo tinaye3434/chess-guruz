@@ -22,7 +22,7 @@ exist before memberships, and stock must exist before a counter sale can be beli
 | ID | Feature | Phase | Depends on | Notes |
 |---|---|---|---|---|
 | 001 | Platform foundation | MVP | — | Organisation, identity, permissions, audit, club clock, money, numbering, document rendering. **Spec approved; `plan.md` + `tasks.md` written** |
-| 002 | People & households | MVP | 001 | Full person, guardian, consent, contact points, households, duplicate handling. **No age capture** — `OQ-001-07` resolved as out of scope |
+| 002 | People & households | MVP | 001 | Full person, guardian, consent, contact points, households, duplicate handling. **No age capture** — `OQ-001-07` resolved as out of scope. **`spec.md` drafted 2026-12-08, awaiting club review** |
 | 003 | Finance core | MVP | 001 | Chart of accounts, `LedgerService`, payments, **receipting**, cashbook, period lock (ADR-002) |
 | 004 | Membership categories & periods | MVP | 002, 003 | Categories, periods, proration policy, member numbers |
 | 005 | Dues billing & collection | MVP | 004 | Dues, arrears, ageing, grace, renewals, statements of account |

@@ -424,7 +424,7 @@ default, and `BR-001-23` stops that single account from locking itself out.
   are re-read on every request, so `BR-001-12` holds without a re-login.
 - `OQ-001-07` — **Age without a date of birth.** *Status: resolved 2026-12-08 — excluded
   from MVP scope.* No MVP rule needs a numeric age, so none is stored: not a date of
-  birth, not a birth year, not an age band (`BR-001-28`, ADR-005). Junior status is a
+  birth, not a birth year, not an age band (`BR-001-28`, ADR-005 and ADR-007). Junior status is a
   manual classification recorded on the membership or registration that needs it. Options
   considered and rejected for MVP: (a) an age band captured per season (`u8`…`u18`,
   `adult`); (b) birth year only, with no day or month; (c) a full date of birth held where

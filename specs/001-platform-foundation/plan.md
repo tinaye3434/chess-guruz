@@ -782,6 +782,6 @@ discovered during an incident.
 covered by `US-001-*`/`BR-001-*` becomes a **new feature folder** in `specs/README.md` — it
 is never absorbed silently into this plan. One candidate is parked where it belongs:
 offline event-desk behaviour (`OQ-001-05`) in 010. Age capture is **not** parked anywhere:
-it is excluded from MVP (`OQ-001-07`, ADR-005), so a future need for a numeric age creates
+it is excluded from MVP (`OQ-001-07`, ADR-007), so a future need for a numeric age creates
 a feature folder and pays for itself there.
 
