@@ -11,8 +11,9 @@
 > approved. Anything irreversible gets an ADR in `docs/decisions/`.
 
 Resolves `OQ-001-01` (hosting) and `OQ-001-06` (sessions). Leaves `OQ-001-05`
-(offline event desk, 010) and `OQ-001-07` (age without a date of birth, 002) open by
-design.
+(offline event desk, 010) open by design. `OQ-001-07` (age capture) is resolved as
+excluded from MVP scope: no date of birth, birth year or age band is stored anywhere
+(`BR-001-28`, ADR-005).
 
 ---
 
@@ -136,9 +137,11 @@ enum ContactPointType {
 }
 ```
 
-**Deliberately absent:** no date of birth, no membership fields, no household or
-guardian link, no address beyond the organisation's own. 002 extends `person`; it must
-not create a second person table (spec §5, `BR-001-28`).
+**Deliberately absent:** no date of birth, **no age signal of any kind** (no birth year, no
+age band — `BR-001-28`, `OQ-001-07`), no membership fields, no household or guardian link,
+no address beyond the organisation's own. 002 extends `person`; it must not create a second
+person table (spec §5, `BR-001-28`). Age, if a later feature ever needs it, belongs on that
+feature's own entry record — never here.
 
 ### 2.1 Identity and sessions
 
@@ -777,7 +780,8 @@ discovered during an incident.
 
 **Out-of-plan items rule.** Anything discovered during implementation that is not already
 covered by `US-001-*`/`BR-001-*` becomes a **new feature folder** in `specs/README.md` — it
-is never absorbed silently into this plan. Two candidates are already parked where they
-belong: age capture without a date of birth (`OQ-001-07`) in 002, and offline event-desk
-behaviour (`OQ-001-05`) in 010.
+is never absorbed silently into this plan. One candidate is parked where it belongs:
+offline event-desk behaviour (`OQ-001-05`) in 010. Age capture is **not** parked anywhere:
+it is excluded from MVP (`OQ-001-07`, ADR-005), so a future need for a numeric age creates
+a feature folder and pays for itself there.
 

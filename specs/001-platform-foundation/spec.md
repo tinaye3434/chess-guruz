@@ -6,7 +6,7 @@
 | Status | approved |
 | Phase | MVP |
 | Depends on | — (first feature) |
-| Related ADRs | ADR-001 money representation · ADR-002 ledger ownership · ADR-003 tenancy & RLS · ADR-004 single-operator operation · ADR-005 minimal person (no date of birth) · ADR-006 hosting & backup topology |
+| Related ADRs | ADR-001 money representation · ADR-002 ledger ownership · ADR-003 tenancy & RLS · ADR-004 single-operator operation · ADR-005 minimal person (no date of birth) · ADR-006 hosting & backup topology · ADR-007 age excluded from MVP |
 | Owner | Maintainers |
 | Last reviewed | 2026-12-08 |
 
@@ -204,9 +204,9 @@ use, and stock tracking is sequenced into the MVP (see `specs/README.md`).
 **Personal data** (Article 8)
 
 - `BR-001-28` — The person record created by this feature holds a name and contact
-  points only. **No date of birth is collected or stored.** Any age-dependent rule
-  (junior status, age-limited sections) uses the least granular value its own feature
-  requires, and that choice is made in 002/010 (`OQ-001-07`).
+  points only. **No date of birth, birth year or age band is collected or stored**, by
+  this feature or any other MVP feature (`OQ-001-07`). Junior status is an explicit
+  classification recorded on a membership or registration, never a value derived from age.
 
 ## 5. Data entities touched
 
@@ -422,13 +422,17 @@ default, and `BR-001-23` stops that single account from locking itself out.
   8 hours, absolute 30 days, revoked immediately on sign-out, password change or role
   change, plus "sign out everywhere" for a device a volunteer used at the desk. Permissions
   are re-read on every request, so `BR-001-12` holds without a re-login.
-- `OQ-001-07` — **Age without a date of birth.** *Status: open, deferred to 002.*
-  Article 8 now forbids storing a date of birth unless a rule needs it, and `BR-001-28`
-  keeps it out of the minimal person record. Junior dues, guardian rules and age-limited
-  event sections still need *some* age signal. Options: (a) an explicit age band captured
-  per season (`u8`…`u18`, `adult`); (b) birth year only, with no day or month; (c) a full
-  date of birth held only where a tournament requires it. Recommendation: (a) as the
-  default, with (b) available to 010 for FIDE age sections. Decided in 002.
+- `OQ-001-07` — **Age without a date of birth.** *Status: resolved 2026-12-08 — excluded
+  from MVP scope.* No MVP rule needs a numeric age, so none is stored: not a date of
+  birth, not a birth year, not an age band (`BR-001-28`, ADR-005). Junior status is a
+  manual classification recorded on the membership or registration that needs it. Options
+  considered and rejected for MVP: (a) an age band captured per season (`u8`…`u18`,
+  `adult`); (b) birth year only, with no day or month; (c) a full date of birth held where
+  a tournament requires it. The first feature that genuinely needs an age signal (009
+  age-limited sections, 010 FIDE age sections) must raise its own narrow question, record
+  a matching business rule and acceptance criterion, and store the value **on its own
+  record — an entry, never the person** — under ADR-005's existing "narrow, named rule and
+  its own ADR" consequence.
 - `OQ-001-08` — **Single-operator reality.** *Status: resolved 2026-12-08* — the club is
   currently run by one person. Consequences: dual control is off by default
   (`BR-001-22`); the last administrator cannot be locked out (`BR-001-23`); a break-glass
@@ -489,9 +493,9 @@ and backup topology) — and `tasks.md` (`T-001-01`–`T-001-45`). ADR-004 (sing
 defaults, last-administrator protection, break-glass recovery) and ADR-005 (minimal person,
 no date of birth) were accepted with the previous review and are referenced, not
 re-litigated. Implementation follows `tasks.md` in order; the spec moves to `implemented`
-only when its definition of done is met. `OQ-001-07` (age without a date of birth) is
-carried into 002 and must be answered before 002 is approved; `OQ-001-05` (offline event
-desk) stays with 010.
+only when its definition of done is met. `OQ-001-07` (age capture) is resolved as excluded
+from MVP scope — no age value is stored anywhere (`BR-001-28`, ADR-005) — and `OQ-001-05`
+(offline event desk) stays with 010. 002 inherits no open questions from this spec.
 
 
 

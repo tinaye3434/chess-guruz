@@ -13,7 +13,7 @@ Spec-driven development index for chess-guruz. Read `docs/constitution.md` and
 Status values: `draft` → `review` → `approved` → `implemented`. Only an `approved` spec
 may be planned; only an `implemented` spec may be closed.
 
-## Feature catalogue (v0.2)
+## Feature catalogue (v0.3)
 
 The order is deliberate. The ledger must exist before anything posts to it, people must
 exist before memberships, and stock must exist before a counter sale can be believed.
@@ -22,7 +22,7 @@ exist before memberships, and stock must exist before a counter sale can be beli
 | ID | Feature | Phase | Depends on | Notes |
 |---|---|---|---|---|
 | 001 | Platform foundation | MVP | — | Organisation, identity, permissions, audit, club clock, money, numbering, document rendering. **Spec approved; `plan.md` + `tasks.md` written** |
-| 002 | People & households | MVP | 001 | Full person, guardian, consent, contact points, age band (`OQ-001-07`) |
+| 002 | People & households | MVP | 001 | Full person, guardian, consent, contact points, households, duplicate handling. **No age capture** — `OQ-001-07` resolved as out of scope |
 | 003 | Finance core | MVP | 001 | Chart of accounts, `LedgerService`, payments, **receipting**, cashbook, period lock (ADR-002) |
 | 004 | Membership categories & periods | MVP | 002, 003 | Categories, periods, proration policy, member numbers |
 | 005 | Dues billing & collection | MVP | 004 | Dues, arrears, ageing, grace, renewals, statements of account |
@@ -40,6 +40,19 @@ exist before memberships, and stock must exist before a counter sale can be beli
 | 017 | Coaching & academy | v2 | 002, 009 | Coaching sessions, coach pay, learner progress |
 | 018 | Pairing engine | v2 | 010 | Until then results are exported only, never generated in-house |
 
+## What changed in v0.3
+
+- **Age is excluded from the platform entirely.** No date of birth, no birth year and no
+  age band is stored — not on `person`, not anywhere else. `OQ-001-07` is resolved as out
+  of scope rather than deferred: no MVP rule needs a numeric age, because junior dues come
+  from a `membershipCategory`, not from a birthday. Junior status stays as a manual
+  `isJunior` classification on the membership or registration that needs it. If a later
+  feature genuinely needs an age (009 age-limited sections, 010 FIDE age sections), the
+  value lives on that feature's own entry record, with its own rule and its own ADR
+  (ADR-005).
+- 002 therefore loses its age question and keeps the rest of its scope: guardians,
+  consent, contact points, households and duplicate handling.
+
 ## What changed in v0.2
 
 - **Stock control is MVP (007), not v2.** The club sells kit at the counter; without stock
@@ -48,8 +61,9 @@ exist before memberships, and stock must exist before a counter sale can be beli
 - **Receipting is a first-class capability of 003**, and 001 supplies the numbering and
   rendering it needs. Every payment path in every feature must be able to issue a
   numbered receipt for the money it took.
-- **The person record is minimal and holds no date of birth.** Age is captured by the
-  feature that needs it, decided in 002 (`OQ-001-07`).
+- **The person record is minimal and holds no date of birth.** ~~Age is captured by the
+  feature that needs it, decided in 002 (`OQ-001-07`).~~ *Superseded in v0.3: age is
+  excluded from the platform entirely.*
 - **The club is run by one person.** Article 16 makes single-operator operation the
   default: no rule may require a second account holder, the last administrator cannot be
   locked out, and the runbook carries a break-glass recovery procedure.

@@ -7,6 +7,7 @@
 | Deciders | Club operator · maintainers |
 | Amends | Constitution Article 8 (privacy by design) |
 | Supersedes | — |
+| Amended by | ADR-007 — age capture excluded from MVP (2026-12-08) |
 
 ## Context
 
@@ -42,6 +43,7 @@ Negative, accepted:
 - Junior eligibility becomes a stated classification rather than a derivation, so it is
   re-confirmed each season instead of computed.
 - 002 carries an unresolved question (`OQ-001-07`): age band, birth year, or manual entry.
+  *(Resolved by ADR-007: excluded from MVP entirely.)*
 - A future FIDE-rated event needing an exact date of birth will require a narrow, named
   rule and its own ADR.
 
