@@ -1,10 +1,15 @@
-# Continuous integration (T-001-04a).
+# Continuous integration (T-001-04a, T-001-04b).
 #
-# It runs the checks that exist today: formatting, typecheck, lint, the scaffold proof,
-# and the disposable-database reset. The unit, integration, `migrate deploy`,
-# `verify:rls` and nightly `verify:restore` stages arrive with the scripts they call
-# (T-001-04b). A step that invokes a script nobody has written is red on every push,
-# and a pipeline that is always red is one nobody reads.
+# `checks` proves the tooling: formatting, typecheck, lint, the scaffold proof.
+# `database` uses the same compose file developers use, recreates the disposable
+# database, applies every committed migration to it and runs the tests against it —
+# which is what turns "the migration applies cleanly" into a fact a machine checks.
+#
+# Two stages are deliberately still missing: `verify:rls` (T-001-10) and the nightly
+# `verify:restore` (T-001-42). So is the unit-test stage — Vitest exits non-zero when a
+# project matches no files, so it lands with the first unit test rather than as a step
+# that is red on every push. A permanently red pipeline is worse than a short one,
+# because it looks like coverage.
 name: ci
 
 on:
@@ -69,7 +74,12 @@ jobs:
   database:
     name: database
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      # The disposable database, exactly as `.env.example` describes it. The harness
+      # refuses any URL whose database is not `chess_guruz_test`, so this line also
+      # asserts that CI cannot quietly test against the development database.
+      TEST_DATABASE_URL: postgresql://chess_guruz_owner:change-me@127.0.0.1:5434/chess_guruz_test
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -82,9 +92,21 @@ jobs:
       - name: Install pnpm
         run: npm i -g pnpm@$PNPM_VERSION
 
+      # Needed now that this job runs the tests, not just the reset script.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       # The runner has Docker, so CI exercises the same `compose.yaml` developers use
-      # instead of a second definition of the same database that can drift from it.
-      # No `pnpm install` here: the script needs only Node's standard library, and
-      # paying for the full install twice would buy nothing.
+      # instead of a second definition of the same database that can drift from it. The
+      # step also times the recreation against T-001-03a's ten-second budget.
       - name: Recreate the disposable database
         run: pnpm db:test:reset
+
+      # Every committed migration, in order, from an empty database — the same command
+      # the runbook uses on the VPS. A migration that works on a laptop with history but
+      # not from zero is the failure this stage exists to catch.
+      - name: Apply migrations
+        run: pnpm db:test:migrate
+
+      - name: Tests
+        run: pnpm test

@@ -690,6 +690,13 @@ database and an upgraded one end in the same state.
 `0006_revert` under incident conditions. It therefore ships with `pnpm verify:rls`, which
 fails loudly if a policy or grant is missing.
 
+Directories are named `NNNN_name`, and Prisma prefixes the UTC timestamp it created them at
+(`20261208125819_0001_organisation_person`), so the on-disk sort order is the order of the
+table above and `migrate dev` keeps its own bookkeeping without a rename after every change.
+Applying them is `pnpm db:migrate` against the development database, and
+`pnpm db:test:migrate` against the disposable one — after `pnpm db:test:reset`, which is
+what turns "the reset is clean" into something a machine checks rather than a claim.
+
 ## 9. Test plan
 
 - **Unit** (Vitest, backend `src/**/*.spec.ts`, `packages/shared`) — one per business

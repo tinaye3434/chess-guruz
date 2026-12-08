@@ -18,8 +18,10 @@
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose --profile test down",
     "db:test:reset": "node scripts/db-test-reset.mjs",
+    "db:test:migrate": "node scripts/db-test-migrate.mjs",
+    "db:migrate": "pnpm --filter @chess-guruz/backend exec prisma migrate deploy",
     "test": "pnpm -r test",
-    "test:fresh": "pnpm db:test:reset && pnpm -r test",
+    "test:fresh": "pnpm db:test:reset && pnpm db:test:migrate && pnpm -r test",
     "verify:scaffold": "node scripts/verify-scaffold.mjs"
   },
   "devDependencies": {

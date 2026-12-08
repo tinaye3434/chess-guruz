@@ -84,7 +84,12 @@ dependencies are unresolved.
       script exists: Vitest unit tests, Vitest + Supertest integration against the `test`
       profile database, `migrate deploy` on an empty database, `pnpm verify:rls`, and a
       nightly `verify:restore` job · refs `infra` · done when all six checks are required
-      statuses on `main` and the nightly job has a green run on record.
+      statuses on `main` and the nightly job has a green run on record. *(started
+      2026-12-08: the integration and `migrate deploy` stages landed as soon as the scripts
+      behind them existed — the `database` job now installs, recreates the disposable
+      database, applies every migration and runs `pnpm test` against it. The unit-test stage
+      waits for the first unit test rather than shipping a step that exits non-zero on an
+      empty project; `verify:rls` waits on `T-001-10` and the nightly restore on `T-001-42`.)*
 
 ## 2. Data layer
 
@@ -108,14 +113,15 @@ dependencies are unresolved.
       "chess_guruz_test"`, and with `.env` moved aside it exits non-zero with
       `TEST_DATABASE_URL is not set`. `unit` is a separate project so no unit test ever
       needs Docker.)*
-- [ ] `T-001-05` — migration `0001_organisation_person`: `organization`,
+- [x] `T-001-05` — migration `0001_organisation_person`: `organization`,
       `organization_setting`, `person`, `contact_point` · refs `BR-001-03`, `BR-001-05`,
       `BR-001-28` · done when: `migrate deploy` and a full reset both run clean, and a test
       asserts `information_schema.columns` for `person` contains no date-of-birth column and
       that `pg_enum` for `contact_point_type` holds exactly `email` and `phone`.
-      Constraint discovered 2026-12-08: the `prisma` dist-tag **`latest` currently
-      resolves to `8.0.0-rc.40`**, a release candidate (the last stable line, `7.10.1`,
-      sits under `prev`), so the dependency is pinned explicitly in
+      Constraint discovered 2026-12-08: the `prisma` dist-tag **`latest` resolves to
+      `8.0.0-rc.40`**, a release candidate, and `8.0.0-rc.41` within the same day (the
+      last stable line, `7.10.1`, sits under `prev`) — a tag that moves that fast is
+      exactly what an exact pin is for, so the dependency is pinned explicitly in
       `backend/package.json` and never added with `@latest`. Prisma 7 is ESM-only and
       needs `prisma.config.ts` plus a driver adapter (`@prisma/adapter-pg`), which is
       what turns `SET LOCAL app.org_id` into a per-transaction concern for `T-001-14`.
@@ -124,7 +130,24 @@ dependencies are unresolved.
       The decision had to land here rather than in 002's plan, because this migration
       creates the enum — deferring it would have shipped a `postal` value that
       `BR-002-07`'s five fields cannot fit, and un-shipping an enum value after rows exist
-      is a migration rather than a line.)*
+      is a migration rather than a line.)* *(done 2026-12-08: `prisma`, `@prisma/client`
+      and `@prisma/adapter-pg` all at `7.10.1`, exact; `backend/prisma.config.ts` takes the
+      URL from `MIGRATE_DATABASE_URL` and loads `.env` with `process.loadEnvFile` rather
+      than `dotenv`; `schema.prisma` holds the four models plus `contact_point_type`, and
+      deliberately no `generator client` yet — nothing reads a client, and Prisma 7's
+      generator writes TypeScript into the source tree, where it would be typechecked and
+      linted as hand-written code. Migration directory keeps Prisma's timestamp prefix
+      (plan.md §8). `pnpm db:test:reset` (0 tables) → `pnpm db:test:migrate` applied
+      `20261208125819_0001_organisation_person` in 2.8 s, and a second run reported
+      `No pending migrations to apply`; the development database reports
+      `Database schema is up to date!`; `pnpm test` 9/9 over two integration files. Both new
+      assertions were made to fail on purpose rather than assumed: `ALTER TYPE
+      contact_point_type ADD VALUE 'postal'` in the test database produced
+      `expected [ 'email', 'phone', 'postal' ] to deeply equal [ 'email', 'phone' ]`, and
+      dropping the schema produced the named fix
+      ``run `pnpm db:test:reset && pnpm db:test:migrate` `` instead of passing over an empty
+      set. `prisma migrate reset` was refused by the CLI's own consent gate and not forced —
+      the full-reset evidence comes from the disposable database instead.)*
 - [ ] `T-001-06` — migration `0002_identity`: `user_account`, `session`, `invitation`,
       `password_reset_token`, `sign_in_attempt` · refs `BR-001-06`, `BR-001-07`,
       `BR-001-09`, `BR-001-11` · done when: migrate up/down clean on an empty database and

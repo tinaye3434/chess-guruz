@@ -16,5 +16,5 @@
   },
   // `test/` is typechecked on purpose: an integration test that stops compiling is a
   // rule nobody is checking, and the harness's guard lives there.
-  "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts", "prisma.config.ts"]
 }

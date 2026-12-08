@@ -1,0 +1,97 @@
+// Migration 0001 — the tenant root, its settings, people and their contact points
+// (specs/001-platform-foundation/plan.md §2, T-001-05).
+//
+// Every tenant-scoped model carries `org_id` plus an index on it (Article 15).
+// `organization` is the one model without one: it *is* the tenant.
+//
+// No `generator client` block yet. Nothing in this task reads a Prisma client — the
+// migration and its tests are SQL — and Prisma 7's `prisma-client` generator writes
+// TypeScript into the source tree, which would then be typechecked and linted as
+// hand-written code. It arrives with the code that uses it (`T-001-14`), together with
+// the ignore rules that keep generated files out of review.
+
+datasource db {
+  provider = "postgresql"
+
+  // No `url`: Prisma 7 takes the connection from `prisma.config.ts`, so the owner role
+  // that runs migrations is named once and never inherited from a schema file (ADR-003).
+}
+
+model Organization {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                    String    @db.VarChar(160)
+  currency                String    @db.Char(3)
+  timezone                String    @db.VarChar(64) // IANA name, validated against Intl
+  financialYearStartMonth Int       @map("financial_year_start_month") @db.SmallInt
+  email                   String?   @db.VarChar(254)
+  phone                   String?   @db.VarChar(32)
+  addressLine1            String?   @map("address_line1") @db.VarChar(160)
+  addressLine2            String?   @map("address_line2") @db.VarChar(160)
+  city                    String?   @db.VarChar(80)
+  logoContentType         String?   @map("logo_content_type") @db.VarChar(64)
+  logoBytes               Bytes?    @map("logo_bytes")
+  setupCompletedAt        DateTime? @map("setup_completed_at") @db.Timestamptz(3)
+  currencyFrozenAt        DateTime? @map("currency_frozen_at") @db.Timestamptz(3)
+  financialYearFrozenAt   DateTime? @map("financial_year_frozen_at") @db.Timestamptz(3)
+  dualControlEnabled      Boolean   @default(false) @map("dual_control_enabled")
+  recoveryCodeHash        String?   @map("recovery_code_hash") @db.VarChar(255)
+  recoveryCodeUsedAt      DateTime? @map("recovery_code_used_at") @db.Timestamptz(3)
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("organization")
+}
+
+model OrganizationSetting {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  key       String   @db.VarChar(64)
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([orgId, key])
+  @@index([orgId])
+  @@map("organization_setting")
+}
+
+model Person {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId       String   @map("org_id") @db.Uuid
+  firstName   String   @map("first_name") @db.VarChar(80)
+  lastName    String   @map("last_name") @db.VarChar(80)
+  displayName String?  @map("display_name") @db.VarChar(120)
+  createdBy   String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contactPoints ContactPoint[]
+
+  @@index([orgId, lastName, firstName])
+  @@map("person")
+}
+
+model ContactPoint {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orgId     String           @map("org_id") @db.Uuid
+  personId  String           @map("person_id") @db.Uuid
+  type      ContactPointType
+  value     String           @db.VarChar(254)
+  isPrimary Boolean          @default(false) @map("is_primary")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@index([orgId, personId])
+  @@map("contact_point")
+}
+
+/// `email | phone` only. A postal address needs five fields, and no MVP rule reads one,
+/// so the value is not in the enum at all rather than in it and unusable (ADR-008).
+/// The database type is named here, not left to Prisma's default `ContactPointType`:
+/// every identifier in the schema speaks snake_case SQL (Article 11).
+enum ContactPointType {
+  email
+  phone
+
+  @@map("contact_point_type")
+}

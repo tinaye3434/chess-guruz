@@ -24,9 +24,9 @@ npm i -g pnpm@10
 pnpm install
 cp .env.example .env      # fake values are enough for local work; .env is git-ignored
 pnpm db:up                # PostgreSQL 16 on 127.0.0.1:5433
+pnpm db:migrate           # applies the committed migrations
 pnpm verify:scaffold      # proves the tooling itself, 8 claims
-pnpm db:test:reset        # disposable database on 127.0.0.1:5434, for the tests
-pnpm test                 # Vitest
+pnpm test:fresh           # disposable database on 5434, migrated, then Vitest
 ```
 
 `pnpm dev` does not exist yet. `api` and `web` arrive in `T-001-03b`, and a script that
@@ -40,6 +40,7 @@ pnpm typecheck        # tsc across every workspace, no emit
 pnpm lint             # ESLint, including the bans in docs/conventions.md
 pnpm verify:scaffold  # lint bans fire, engine gate refuses, .env.example complete
 pnpm db:test:reset    # recreates the disposable database, budgeted at 10 s
+pnpm db:test:migrate  # applies the committed migrations to it
 pnpm test             # Vitest: unit tests, then integration against the disposable database
 ```
 

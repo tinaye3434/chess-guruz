@@ -141,10 +141,11 @@ log. Time-dependent tests pass a fixed clock; only `club-clock.spec.ts` uses rea
 time.
 
 `pnpm test` runs every workspace's tests; `pnpm test:fresh` recreates the disposable
-database first and is what CI runs. Integration tests read `TEST_DATABASE_URL` and nothing
-else — the harness refuses any URL whose database is not `chess_guruz_test`, because the
-development database differs from it by one port and one name, and a suite that empties
-tables must not be one copy-paste away from the records the club actually uses.
+database, applies the committed migrations and then runs the tests — that is what CI will
+run. Integration tests read `TEST_DATABASE_URL` and nothing else — the harness refuses any
+URL whose database is not `chess_guruz_test`, because the development database differs from
+it by one port and one name, and a suite that empties tables must not be one copy-paste away
+from the records the club actually uses.
 
 ## 10. Comments
 
