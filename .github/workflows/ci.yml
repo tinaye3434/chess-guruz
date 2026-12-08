@@ -1,0 +1,90 @@
+# Continuous integration (T-001-04a).
+#
+# It runs the checks that exist today: formatting, typecheck, lint, the scaffold proof,
+# and the disposable-database reset. The unit, integration, `migrate deploy`,
+# `verify:rls` and nightly `verify:restore` stages arrive with the scripts they call
+# (T-001-04b). A step that invokes a script nobody has written is red on every push,
+# and a pipeline that is always red is one nobody reads.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A new push makes the previous run's verdict obsolete. Cancelled on pull requests
+# only: on `main` the older run is the only record of whether that commit was green.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Nothing here writes to the repository, so the token does not need to be able to.
+permissions:
+  contents: read
+
+env:
+  # Node 26 ships no corepack, so pnpm is installed from npm. The exact version is
+  # pinned by `packageManager` in package.json; this is the major line CI installs.
+  PNPM_VERSION: '10'
+
+jobs:
+  checks:
+    name: checks
+    # Pinned, not `ubuntu-latest`: a runner image bump should be a change we choose,
+    # not something that silently alters the toolchain under a green build.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Use the Node version in .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install pnpm
+        run: npm i -g pnpm@$PNPM_VERSION
+
+      # Fails if pnpm-lock.yaml disagrees with package.json, which is the point: a
+      # lockfile that is only updated on someone's laptop is not a lockfile.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Formatting
+        run: pnpm format:check
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      # Proves the tooling itself: the lint bans fire, the engine gate refuses a wrong
+      # Node, and .env.example still covers every key in plan.md §10.
+      - name: Scaffold proof
+        run: pnpm verify:scaffold
+
+  database:
+    name: database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Use the Node version in .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install pnpm
+        run: npm i -g pnpm@$PNPM_VERSION
+
+      # The runner has Docker, so CI exercises the same `compose.yaml` developers use
+      # instead of a second definition of the same database that can drift from it.
+      # No `pnpm install` here: the script needs only Node's standard library, and
+      # paying for the full install twice would buy nothing.
+      - name: Recreate the disposable database
+        run: pnpm db:test:reset

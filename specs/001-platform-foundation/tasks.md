@@ -62,10 +62,22 @@ dependencies are unresolved.
       gives a reachable `/healthz` through the proxy and both images report a Node 26
       runtime. Blocked by `T-001-31` and `T-001-32`; it holds this position in the order
       but cannot start until they land.
-- [ ] `T-001-04` **infra** — CI (lint, typecheck, unit, integration, `migrate deploy` on an
-      empty database, `pnpm verify:rls`, nightly `pnpm verify:restore`), with the runner
-      on Node 26 and pnpm installed by `npm i -g pnpm@10` (Node 26 has no `corepack`) ·
-      refs `infra` · done when: a red build on any of those six checks blocks merge.
+- [ ] `T-001-04a` **infra** — GitHub Actions CI (`.github/workflows/ci.yml`) running the
+      checks that exist today: `format:check`, `typecheck`, `lint`, `verify:scaffold`, and
+      `db:test:reset` against the compose `test` profile on the runner's own Docker, with
+      Node taken from `.nvmrc` and pnpm installed by `npm i -g pnpm@10` (Node 26 has no
+      corepack) · refs `infra` · done when: a red build on any of those checks blocks
+      merge. *(split from `T-001-04` on 2026-12-08: five of its six named checks — unit,
+      integration, `migrate deploy`, `verify:rls`, `verify:restore` — cannot run before
+      the scripts that implement them exist (`T-001-05` onward, `T-001-10`, `T-001-27`,
+      `T-001-42`), and Vitest is not installed yet. A workflow step that calls a missing
+      script is red on every push, and a permanently red pipeline is one people stop
+      reading — which is worse than no pipeline, because it looks like coverage.)*
+- [ ] `T-001-04b` **infra** — the remaining stages of `T-001-04`, each added when its
+      script exists: Vitest unit tests, Vitest + Supertest integration against the `test`
+      profile database, `migrate deploy` on an empty database, `pnpm verify:rls`, and a
+      nightly `verify:restore` job · refs `infra` · done when all six checks are required
+      statuses on `main` and the nightly job has a green run on record.
 
 ## 2. Data layer
 
