@@ -1,0 +1,13 @@
+# The specifications and decisions are hand-wrapped prose, reviewed line by line.
+# Reflowing them in a formatter pass would produce diffs nobody asked for.
+docs/
+specs/
+
+# Generated, so formatting them is noise.
+pnpm-lock.yaml
+node_modules/
+dist/
+build/
+coverage/
+tmp/
+*.tsbuildinfo

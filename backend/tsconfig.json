@@ -1,0 +1,18 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+
+    // NestJS decorators (T-001-14 onwards) need both of these. They are set now
+    // so that the first decorated class does not arrive with a tsconfig change.
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+
+    // The shared package is consumed as TypeScript source: no build step between
+    // editing a contract and seeing the error in the backend (docs/conventions.md).
+    "paths": {
+      "@chess-guruz/shared": ["../packages/shared/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

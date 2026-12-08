@@ -1,0 +1,6 @@
+# Three workspace members, fixed by specs/001-platform-foundation/plan.md §1:
+# the NestJS API, the Next.js app, and the contracts both of them compile against.
+packages:
+  - backend
+  - frontend
+  - packages/*

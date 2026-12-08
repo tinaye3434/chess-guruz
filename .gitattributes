@@ -1,0 +1,11 @@
+# Normalise line endings in the repository and in every working tree. Prettier is
+# configured with `endOfLine: "lf"`, so without this a Windows checkout (git
+# autocrlf) and a Linux CI checkout would disagree about whether the same file is
+# formatted.
+* text=auto eol=lf
+
+# No conversion, and no line-ending diff, for things that are not text.
+*.png binary
+*.jpg binary
+*.pdf binary
+*.woff2 binary

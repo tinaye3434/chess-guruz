@@ -18,7 +18,7 @@ dependencies are unresolved.
 
 ## 1. Workspace & environment
 
-- [ ] `T-001-02` **infra** — pnpm workspace (`backend`, `frontend`, `packages/shared`),
+- [x] `T-001-02` **infra** — pnpm workspace (`backend`, `frontend`, `packages/shared`),
       strict `tsconfig`, ESLint with the Article 2/13 bans (`new Date()`, `Date.now()`,
       `Decimal`), Prettier, `.nvmrc` (`26`) + `engines.node` (`>=26.0.0 <27.0.0`) +
       `packageManager` (`pnpm@10`) for **Node 26 LTS "Lithium"** (LTS 2026-10-28,
@@ -30,7 +30,15 @@ dependencies are unresolved.
       `club-clock.ts`. Constraint discovered 2026-12-08: **`corepack` is no longer
       bundled with Node 26**, so `corepack enable` cannot be the install path — pnpm is
       installed with `npm i -g pnpm@10` and pinned by `packageManager`, and CI
-      (`T-001-04`) must install it the same way.
+      (`T-001-04`) must install it the same way. *(done 2026-12-08: `pnpm
+      verify:scaffold` reports **8/8 claims** — node `v26.13.1` against `.nvmrc` `26`,
+      `engines.node` admitting it, a mismatch refused with
+      `ERR_PNPM_UNSUPPORTED_ENGINE` in a throwaway directory, `new Date()` under
+      `backend/src/**` refused by `no-restricted-syntax` while the identical line in
+      `club-clock.ts` passes, and `.env.example` carrying exactly the 11 keys from
+      `plan.md` §10. `pnpm -w typecheck`, `pnpm lint` and `pnpm format:check` are green.
+      The four done-when clauses are now executable, so CI can assert them instead of a
+      reviewer.)*
 - [ ] `T-001-03` **infra** — Docker Compose: `db` (Postgres 16 + volume), `api`, `web`,
       `proxy` (Caddy), plus a `test` profile database; `api` and `web` build
       `FROM node:26-alpine` · refs `infra` · done when:
@@ -48,6 +56,12 @@ dependencies are unresolved.
       `organization_setting`, `person`, `contact_point` · refs `BR-001-03`, `BR-001-05`,
       `BR-001-28` · done when: `migrate deploy` and a full reset both run clean, and a test
       asserts `information_schema.columns` for `person` contains no date-of-birth column.
+      Constraint discovered 2026-12-08: the `prisma` dist-tag **`latest` currently
+      resolves to `8.0.0-rc.40`**, a release candidate (the last stable line, `7.10.1`,
+      sits under `prev`), so the dependency is pinned explicitly in
+      `backend/package.json` and never added with `@latest`. Prisma 7 is ESM-only and
+      needs `prisma.config.ts` plus a driver adapter (`@prisma/adapter-pg`), which is
+      what turns `SET LOCAL app.org_id` into a per-transaction concern for `T-001-14`.
 - [ ] `T-001-06` — migration `0002_identity`: `user_account`, `session`, `invitation`,
       `password_reset_token`, `sign_in_attempt` · refs `BR-001-06`, `BR-001-07`,
       `BR-001-09`, `BR-001-11` · done when: migrate up/down clean on an empty database and
