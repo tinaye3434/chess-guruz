@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Tests
+coverage/
+
+# Environment — .env.example is the only committed env file (plan.md §10)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Local database volume (ADR-006: Postgres data lives on the host)
+pgdata/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Scratch
+tmp/

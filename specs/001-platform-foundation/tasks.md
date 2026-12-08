@@ -1,0 +1,276 @@
+# 001 — Tasks
+
+Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
+
+Every task cites at least one `US-`/`BR-` reference (constitution Article 1) or is
+marked `infra`. Every task states **done when** as something a machine or a person
+can check without reading the code.
+
+Task ID format: `T-001-NN`. Tasks are ordered; do not start a task whose
+dependencies are unresolved.
+
+---
+
+## 0. Prerequisites
+
+- [x] `T-001-01` **infra** — spec approved and plan approved · done when: both files carry
+      `Status: approved`. *(spec approved 2026-12-08, `plan.md` written 2026-12-08)*
+
+## 1. Workspace & environment
+
+- [ ] `T-001-02` **infra** — pnpm workspace (`backend`, `frontend`, `packages/shared`),
+      strict `tsconfig`, ESLint with the Article 2/13 bans (`new Date()`, `Date.now()`,
+      `Decimal`), Prettier, `.nvmrc` (Node 20), `.env.example` with every key from
+      `plan.md` §10 · refs `infra` · done when: `pnpm -w typecheck` passes on the empty
+      workspace and `pnpm lint` fails on a file containing `new Date()` under
+      `backend/src/**` but not inside `club-clock.ts`.
+- [ ] `T-001-03` **infra** — Docker Compose: `db` (Postgres 16 + volume), `api`, `web`,
+      `proxy` (Caddy), plus a `test` profile database · refs `infra` · done when:
+      `docker compose up -d` gives a reachable `/healthz` through the proxy, and
+      `docker compose --profile test up -d` yields a disposable DB that
+      `pnpm db:test:reset` recreates in under 10 seconds.
+- [ ] `T-001-04` **infra** — CI (lint, typecheck, unit, integration, `migrate deploy` on an
+      empty database, `pnpm verify:rls`, nightly `pnpm verify:restore`) · refs `infra` ·
+      done when: a red build on any of those six checks blocks merge.
+
+## 2. Data layer
+
+- [ ] `T-001-05` — migration `0001_organisation_person`: `organization`,
+      `organization_setting`, `person`, `contact_point` · refs `BR-001-03`, `BR-001-05`,
+      `BR-001-28` · done when: `migrate deploy` and a full reset both run clean, and a test
+      asserts `information_schema.columns` for `person` contains no date-of-birth column.
+- [ ] `T-001-06` — migration `0002_identity`: `user_account`, `session`, `invitation`,
+      `password_reset_token`, `sign_in_attempt` · refs `BR-001-06`, `BR-001-07`,
+      `BR-001-09`, `BR-001-11` · done when: migrate up/down clean on an empty database and
+      every table carries a non-null `org_id` (except `sign_in_attempt`, which may be null
+      before the organisation is known).
+- [ ] `T-001-07` — migration `0003_rbac` with seed: 7 roles, 17 permissions, matrix v0.3
+      rows · refs `BR-001-12`, `US-001-05` · done when: the seed runs twice and
+      `select count(*) from permission` is unchanged the second time.
+- [ ] `T-001-08` — migration `0004_audit_idempotency`: `audit_log`, `idempotency_record` ·
+      refs `BR-001-13`, `BR-001-19` · done when: both tables exist with their unique and
+      expiry indexes, verified by `\d+` output captured in the PR.
+- [ ] `T-001-09` — migration `0005_documents`: `document_sequence`, `document_template`,
+      `rendered_document`; seed `ORG` template v1 active and `RCP`/`INV`/`CRN`/`SUB`/`EXP`
+      v1 inactive · refs `BR-001-17`, `BR-001-25` · done when: exactly one active template
+      exists after seeding and re-running the seed does not duplicate it.
+- [ ] `T-001-10` — migration `0006_runtime_role_and_rls`: runtime DB role, grants,
+      `ENABLE`+`FORCE ROW LEVEL SECURITY` with one policy per tenant table,
+      `REVOKE UPDATE, DELETE` on `audit_log` and `rendered_document` · refs `BR-001-03`,
+      `BR-001-04`, `BR-001-14` · done when: `pnpm verify:rls` reports every tenant table
+      covered, and a `DELETE FROM audit_log` executed as the runtime role fails with a
+      privilege error (`AC-001-07`).
+- [ ] `T-001-11` — migration `0007_partial_indexes`: `lower(email)` unique, one active
+      account per person, one primary contact per type · refs `BR-001-06`, `BR-001-07` ·
+      done when: inserting `Treasurer@Club.org` after `treasurer@club.org` fails, and a
+      second active account for one person fails while a replacement after deactivation
+      succeeds (`AC-001-22`, `AC-001-23`).
+
+## 3. Shared contracts (`packages/shared`)
+
+- [ ] `T-001-12` — `Money` value object (`of`, `add`, `subtract`, `multiply`,
+      `assertSameCurrency`), `formatMinor`, single rounding module, `PERMISSIONS` (17
+      entries, including `platform.person.read/create/update`), `ERROR_CODES` (24 entries
+      from `plan.md` §6), zod DTO schemas with `.strict()`, and the `LedgerPosting` type ·
+      refs `BR-001-16`, `BR-001-12`, `infra` · done when: `pnpm -w typecheck` passes for
+      backend and frontend against the same types, a misspelled permission string is a
+      compile error, `money.spec.ts` contains the worked example from `plan.md` §9 verbatim,
+      and `2 147 483 647` is accepted while `2 147 483 648` is rejected with
+      `MONEY_OVERFLOW` and writes nothing (`AC-001-12`).
+
+## 4. Domain / service logic
+
+- [ ] `T-001-13` — `ClubClock` (`now`, `clubDate`, `clubYear`, `startOfClubDay`,
+      `boundaryFor`) driven by the organisation's IANA timezone · refs `BR-001-02` ·
+      done when: table-driven tests pass at 23:40 local on 31 December, on 29 February, and
+      for a server clock in UTC while the club is in `Africa/Harare` (`AC-001-01`).
+- [ ] `T-001-14` — request context (`AsyncLocalStorage`) + Prisma client extension that
+      injects `org_id` on create and filters on read, and opens the per-request transaction
+      that sets `app.org_id` · refs `BR-001-03`, `BR-001-04` · done when: an integration
+      test with two organisations returns zero rows from organisation A's endpoint for
+      organisation B's records, including by direct id lookup (`AC-001-06`), and touching a
+      tenant model with no context throws `ORG_CONTEXT_MISSING`.
+- [ ] `T-001-15` — audit extension over an `AUDITED_MODELS` registry, before/after capture,
+      `requestId`, plus the pino redaction hook and `@Personal()` tagging · refs
+      `BR-001-13`, `BR-001-14`, `BR-001-15` · done when: `audit-coverage.spec.ts` fails when
+      a model is removed from the registry, an edited record's audit row shows actor,
+      timestamp and both the old and new value (`AC-001-08`), and a failing request carrying
+      an email and a phone number emits no such value at any log level (`AC-001-15`).
+- [ ] `T-001-16` — `PasswordService`: Argon2id (`m=19456, t=2, p=1`), ≥ 12 code points,
+      rehash-on-sign-in when parameters change · refs `BR-001-08` · done when: a hash verifies
+      round-trip, an 11-character password is refused with `AUTH_PASSWORD_TOO_WEAK`, and no
+      test anywhere asserts on a plaintext password being present in a response or log.
+- [ ] `T-001-17` — authentication: sign-in, session issue (hashed token, idle 8 h, absolute
+      30 d), `last_used_at` refresh, sign-out, sign-out-everywhere, deactivated-account
+      refusal · refs `US-001-04`, `BR-001-11` · done when: a wrong password and an unknown
+      email produce byte-identical responses (`AC-001-02`), and a revoked session is refused
+      on the very next request.
+- [ ] `T-001-18` — `SignInThrottle` over `sign_in_attempt`: 5 failures per email in 15
+      minutes → 15-minute lockout, 20 per IP · refs `BR-001-10` · done when: after five
+      failures, the sixth attempt with the **correct** password is refused with
+      `AUTH_ACCOUNT_LOCKED` and a positive `retryAfterSeconds` (`AC-001-03`).
+- [ ] `T-001-19` — invitations (issue, supersede, consume, 72-hour expiry) and password
+      reset (issue, consume, revoke all sessions) · refs `US-001-02`, `US-001-03`,
+      `BR-001-09` · done when: an invitation used at exactly 72 hours is refused
+      (`AC-001-04`), a superseded token is refused, and a consumed token cannot be reused.
+- [ ] `T-001-20` — `PermissionResolver` + `@RequirePermission` global guard: union of roles,
+      recomputed per request from `user_role`/`role_permission`, no cache · refs
+      `US-001-06`, `BR-001-12` · done when: with `treasurer` + `arbiter` a permitted call
+      succeeds, and after removing `arbiter` the same call fails without re-authenticating
+      (`AC-001-05`).
+- [ ] `T-001-21` — `OrganisationService`: create at first run, update, `finalise` (one-way
+      freeze of currency and financial-year start), logo upload, recovery-code rotation ·
+      refs `US-001-01`, `BR-001-01` · done when: changing the currency after finalise is
+      refused with `ORG_FIELD_FROZEN` and the stored value is unchanged.
+- [ ] `T-001-22` — `PersonService`: create with contacts and no account, update, search;
+      strict DTO that rejects an unexpected `dateOfBirth` key · refs `US-001-07`,
+      `BR-001-05`, `BR-001-06`, `BR-001-28` · done when: a person without email or date of
+      birth is created with a guardian phone only (`AC-001-13`), no login can be issued for
+      them, and a second active account for the same person is refused while one after
+      deactivation succeeds (`AC-001-23`).
+- [ ] `T-001-23` — `AccountService` + `RoleService`: invite, activate, deactivate,
+      reactivate, assign/revoke roles, **last-administrator protection** counted inside the
+      transaction · refs `BR-001-11`, `BR-001-23`, `US-001-13` · done when: deactivating the
+      only active admin and removing its `admin` role both fail with
+      `LAST_ADMIN_PROTECTED` and the account still signs in (`AC-001-18`), a deactivated
+      account still resolves to a named person when an audit row citing it is viewed
+      (`AC-001-14`), and a two-admin concurrent deactivation test lets exactly one succeed.
+- [ ] `T-001-24` — `DocumentNumberService.allocate(tx, type)` using the
+      `INSERT … ON CONFLICT DO UPDATE … RETURNING` from `plan.md` §5.2, formatted
+      `<TYPE>-<YYYY>-<NNNNNN>` with the year from `ClubClock` · refs `BR-001-17`,
+      `BR-001-18` · done when: 50 concurrent allocations yield 50 distinct consecutive
+      numbers, a rolled-back transaction consumes none, and the last 2026 number is followed
+      by `-000001` in 2027 (`AC-001-11`).
+- [ ] `T-001-25` — `DocumentRenderService` + provider registry + `orgProfileProvider` +
+      PDF layout via `pdfkit` + reprint as `COPY` · refs `US-001-14`, `BR-001-25`,
+      `BR-001-26`, `BR-001-27` · done when: rendering the same number twice leaves
+      `copy_seq = 0` unchanged, stores a `COPY` artefact, both are retrievable by number
+      (`AC-001-20`), and the sequence value is identical before and after a render
+      (`AC-001-21`).
+- [ ] `T-001-26` — `IdempotencyInterceptor` (fingerprint, replay, conflict, 7-day sweep)
+      applied to the decorated routes · refs `BR-001-19`, `BR-001-20`, `BR-001-21`,
+      `US-001-09` · done when: a missing header returns 422, a replay returns the original
+      body with one record created (`AC-001-09`), a changed body under the same key returns
+      `IDEMPOTENCY_KEY_CONFLICT` (`AC-001-10`), and the sweep never removes a row early.
+- [ ] `T-001-27` — `pnpm admin:recover` CLI + `pnpm sweep` + `pnpm verify:rls` +
+      `pnpm verify:restore` · refs `BR-001-24`, `US-001-12` · done when: recovery restores
+      access for a locked-out sole admin, writes exactly one `recovery` audit row, leaves
+      every earlier row present and unmodified (`AC-001-19`), and refuses a reused code.
+
+## 5. API
+
+Wire every route from `plan.md` §4 with its named permission, the error envelope and the
+pagination contract.
+
+- [ ] `T-001-28` — `/v1/setup`, `/v1/auth/*` (8 routes), `/v1/me` · refs `US-001-01`,
+      `US-001-03`, `US-001-04`, `BR-001-09` · done when: `/v1/setup` on a fresh database
+      creates organisation + person + admin account, returns the recovery code exactly once,
+      and a second call returns `ORG_ALREADY_SET_UP`.
+- [ ] `T-001-29` — `/v1/organisation*` (4 routes incl. `finalise` and logo) and `/v1/roles`
+      · refs `US-001-01`, `BR-001-01` · done when: each route asserts its
+      `platform.organisation.*` permission and the matrix test lists all four.
+- [ ] `T-001-30` — `/v1/people*` (4 routes), `/v1/users*` (5 routes), `/v1/audit` · refs
+      `US-001-07`, `US-001-08`, `BR-001-23` · done when: `GET /v1/people/:id` for another
+      organisation's id returns `NOT_FOUND`, and deactivating the last admin returns
+      `LAST_ADMIN_PROTECTED`.
+- [ ] `T-001-31` — `/v1/documents*` (4 routes), `/healthz`, `/v1/health` · refs `US-001-10`,
+      `US-001-14` · done when: `POST /v1/documents/organisation-profile` without
+      `Idempotency-Key` returns `IDEMPOTENCY_KEY_REQUIRED`, and `GET …/content` returns
+      `application/pdf` whose body matches the stored `sha256`.
+
+## 6. UI
+
+- [ ] `T-001-32` — sign-in, forgot/reset password, accept invitation · refs `US-001-03`,
+      `US-001-04` · done when: Playwright covers the lockout message and the
+      expired-invitation message, and the session cookie is `httpOnly` + `Secure` +
+      `SameSite=Lax`.
+- [ ] `T-001-33` — first-run setup wizard, organisation settings (frozen fields read-only
+      with the reason shown) · refs `US-001-01`, `BR-001-01` · done when: Playwright completes
+      setup on a fresh database and shows the recovery code with a "store this now" warning.
+- [ ] `T-001-34` — users & roles, people, my profile · refs `US-001-05`, `US-001-07` ·
+      done when: a person is created with a phone only and no date-of-birth field appears
+      anywhere in the form.
+- [ ] `T-001-35` — audit trail viewer, document render & reprint, system health · refs
+      `US-001-08`, `US-001-14` · done when: the viewer shows a before/after diff for an edited
+      record and the reprint is visibly marked `COPY`.
+- [ ] `T-001-36` — **mobile pass**: every screen above usable at 375 px wide, one thumb, no
+      horizontal scroll · refs `US-001-13` · done when: the nine surfaces in spec §6 are
+      ticked off in the PR description.
+
+## 7. Tests
+
+- [ ] `T-001-37` — permission matrix test: every route × 7 roles, allow/deny enumerated,
+      fails when a route lacks a permission decorator — the test that makes `US-001-11` true
+      for every feature after this one · refs `US-001-06`, `US-001-11`, `BR-001-12` ·
+      done when: adding an unguarded route turns the suite red.
+- [ ] `T-001-38` — tenancy + RLS suite: two organisations, every endpoint, plus
+      `DELETE`/`UPDATE` attempts on append-only tables as the runtime role · refs
+      `BR-001-03`, `BR-001-04`, `BR-001-14` · done when: every route is exercised and both
+      append-only attempts fail.
+- [ ] `T-001-39` — idempotency and retry suite for the decorated routes · refs `BR-001-19`,
+      `BR-001-20` · done when: replay after a dropped response creates one record, and a
+      conflicting replay creates none.
+- [ ] `T-001-40` — **solo-operator smoke test** `pnpm smoke:solo`: fresh install, one account
+      only — set up the club, create a person, render a numbered document, read the audit
+      trail · refs `BR-001-22`, `US-001-13` · done when: the script passes with a single
+      account and asserts that no approval prompt or second login ever appeared
+      (`AC-001-17`, Article 16).
+- [ ] `T-001-41` — Playwright E2E seam suite: setup → invite → sign-in → create person →
+      render + reprint · refs `US-001-01`–`US-001-04`, `US-001-14` · done when: the suite is
+      green against a fresh database in CI.
+- [ ] `T-001-42` — restore drill wired into CI nightly · refs `US-001-12` · done when:
+      `pnpm verify:restore` passes on an empty host and the health endpoint reports the
+      expected migration count (`AC-001-16`).
+
+## 8. Documentation & seed data
+
+- [ ] `T-001-43` — verify every spec §11 term exists in `docs/glossary.md` with the code
+      identifier used by the Prisma models · refs `infra` · done when: a script compares the
+      spec table to the glossary and exits non-zero on a missing term.
+- [ ] `T-001-44` — write `docs/architecture.md` (module boundaries, the ledger boundary from
+      ADR-002, the request lifecycle, the RLS backstop) and `docs/runbook.md` (deploy, backup,
+      restore, rotate secrets, **break-glass recovery**, TLS renewal) · refs `US-001-12`,
+      `BR-001-24` · done when: a person who has never seen the system restores a backup using
+      only the runbook, evidenced by one timed rehearsal recorded in the PR.
+- [ ] `T-001-45` — update `docs/decisions/README.md` so ADR-001–006 each resolve to a file
+      and every `plan.md` §1 decision names one · refs `infra` · done when: every ADR
+      referenced in `plan.md` §1 resolves to an existing file.
+
+## 9. Manual verification script
+
+Steps the operator runs on a fresh installation, in order, on a phone where possible.
+
+1. Open the site on a phone → expect the first-run setup screen, not a sign-in form.
+2. Complete setup with club name, currency, timezone and financial-year start → expect a
+   recovery code shown once, with a warning that it cannot be shown again.
+3. Sign in as the only account → expect admin screens and no "awaiting approval" state.
+4. Create a junior person with a guardian phone and no email → expect success, and no date of
+   birth field on the form.
+5. Invite a second user by email; open the link in a private window → expect the password
+   form, then a successful sign-in.
+6. Render the club profile document → expect a PDF numbered `ORG-<year>-000001`.
+7. Render it again → expect a second file marked `COPY`, with the original still retrievable.
+8. Try to deactivate your own admin account → expect a refusal naming the last-administrator
+   rule, and you can still sign in.
+9. Filter the audit trail to your own account → expect setup, person creation, the invitation
+   and both renders, each with a timestamp.
+10. Submit the render request twice on a throttled connection without waiting for the first
+    response → expect one document number, not two.
+
+---
+
+## Definition of done
+
+- [ ] All tasks complete, none `[!]`.
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` green.
+- [ ] No financial or stock row was hard-deleted during testing (none exist yet; the
+      append-only guard on `audit_log`/`rendered_document` proves the mechanism).
+- [ ] No rule in this feature needs a second account holder to complete (Article 16), shown
+      by `pnpm smoke:solo`.
+- [ ] Every acceptance criterion in the spec has an automated test **or** a numbered manual
+      step above: `AC-001-01`–`AC-001-23` all appear in §7 or §9.
+- [ ] Traceability intact: `US-*` → `BR-*` → `T-*` → test → `AC-*`.
+- [ ] Feature leaves the system deployable (Article 12): `migrate deploy`, `pnpm verify:rls`
+      and `pnpm verify:restore` all pass on the deployment host.
+- [ ] Spec `Status` moves to `implemented` only when every box above is ticked.
+
