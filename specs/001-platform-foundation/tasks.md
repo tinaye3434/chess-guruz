@@ -72,7 +72,14 @@ dependencies are unresolved.
       the scripts that implement them exist (`T-001-05` onward, `T-001-10`, `T-001-27`,
       `T-001-42`), and Vitest is not installed yet. A workflow step that calls a missing
       script is red on every push, and a permanently red pipeline is one people stop
-      reading — which is worse than no pipeline, because it looks like coverage.)*
+      reading — which is worse than no pipeline, because it looks like coverage.)
+      *(written 2026-12-08 and green on its own first push — run `48055093285`: `checks`
+      20 s for `format:check`/`typecheck`/`lint`/`verify:scaffold`, `database` 29 s for
+      `db:test:reset` on the runner's Docker, every step `success`. Still unticked,
+      because the done-when is *blocks merge*, which lives in a repository setting rather
+      than in a file: Settings → Rules → new branch ruleset for `main` → require the
+      status checks `checks` and `database`. A ticked box claiming a gate nobody switched
+      on is the failure mode this project keeps refusing.)*
 - [ ] `T-001-04b` **infra** — the remaining stages of `T-001-04`, each added when its
       script exists: Vitest unit tests, Vitest + Supertest integration against the `test`
       profile database, `migrate deploy` on an empty database, `pnpm verify:rls`, and a
