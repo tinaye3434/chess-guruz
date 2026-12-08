@@ -52,7 +52,7 @@ Negative, accepted:
 | Alternative | Why rejected |
 |---|---|
 | Keep the full date of birth on the person | Breaks minimisation for every adult member who never needs one |
-| Store birth year only as the platform default | Still personal data, still needs a rule; kept as a candidate inside 002 instead |
+| Store birth year only as the platform default | Still personal data, still needs a rule; kept as a candidate inside 002 instead *(closed by ADR-007: not stored anywhere in MVP)* |
 | Store an age band on the person | Wrong home: age band describes a membership period or a tournament entry, not the human |
 
 ## Links
