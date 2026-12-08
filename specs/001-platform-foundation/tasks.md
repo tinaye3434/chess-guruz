@@ -153,11 +153,32 @@ dependencies are unresolved.
       the full-reset evidence comes from the disposable database instead. The same migration
       then applied from zero on the CI runner: run #6 (`c100c3e`), `Apply migrations` and
       `Tests` both `success`.)*
-- [ ] `T-001-06` — migration `0002_identity`: `user_account`, `session`, `invitation`,
+- [x] `T-001-06` — migration `0002_identity`: `user_account`, `session`, `invitation`,
       `password_reset_token`, `sign_in_attempt` · refs `BR-001-06`, `BR-001-07`,
       `BR-001-09`, `BR-001-11` · done when: migrate up/down clean on an empty database and
       every table carries a non-null `org_id` (except `sign_in_attempt`, which may be null
       before the organisation is known).
+      *(done 2026-12-08: `20261208142613_0002_identity` creates the five tables and the
+      `account_status` enum (`invited | active | deactivated`, no `deleted` value to fall
+      back on). Two lines in plan.md §2.1's sketch were made explicit rather than copied:
+      `user_account.person_id` gets a real foreign key to `person` with `ON DELETE RESTRICT`,
+      because §2.4 fixes that on-delete behaviour and a column sketch cannot express it — so
+      `person` gains the `userAccounts` back-relation. `deactivated_by` stays an
+      unconstrained UUID, matching `person.created_by`, since break-glass recovery has no
+      account row to point at. `userRoles` is absent until `T-001-07`: a relation field cannot
+      exist before `user_role` does. Evidence from an empty database —
+      `pnpm db:test:reset` (`0 tables in public`) then `pnpm db:test:migrate` applied
+      `0001` and `0002` in 6.6 s, and the runner reported `No pending migrations to apply`
+      on the second run. Prisma has no down migrations, so "down" is the reset itself, which
+      drops and recreates the database: not executable evidence of a `DROP`, and not claimed
+      as any. `pnpm test` 16/16 over the two integration files, `schema.e2e-spec.ts` now
+      seven tests for 0002. Both new invariants were made to fail on purpose rather than
+      assumed: `alter table session alter column org_id drop not null` failed the nullable
+      exception test with two nullable tables where one is allowed, and
+      `alter table user_account drop constraint user_account_person_id_fkey` failed the
+      on-delete test. 0001's tenant-scoping assertion was narrowed to its own three tables —
+      it had asserted that *no* `org_id` in the schema is nullable, which this migration
+      deliberately breaks once.)*
 - [ ] `T-001-07` — migration `0003_rbac` with seed: 7 roles, 17 permissions, matrix v0.3
       rows · refs `BR-001-12`, `US-001-05` · done when: the seed runs twice and
       `select count(*) from permission` is unchanged the second time.
@@ -346,9 +367,15 @@ pagination contract.
       restore, rotate secrets, **break-glass recovery**, TLS renewal) · refs `US-001-12`,
       `BR-001-24` · done when: a person who has never seen the system restores a backup using
       only the runbook, evidenced by one timed rehearsal recorded in the PR.
-- [ ] `T-001-45` — update `docs/decisions/README.md` so ADR-001–008 each resolve to a file
+- [x] `T-001-45` — update `docs/decisions/README.md` so ADR-001–008 each resolve to a file
       and every `plan.md` §1 decision names one · refs `infra` · done when: every ADR
       referenced in `plan.md` §1 resolves to an existing file.
+      *(done 2026-12-08, no file changed: the condition was already met. §1 cites ADR-001
+      (decision 1), ADR-002 (2), ADR-003 (3), ADR-006 (5) and ADR-004 (13), and
+      `docs/decisions/` holds `ADR-001`–`ADR-008`; the index lists all eight with status and
+      amendments. Decisions 4, 6–12 and 14–16 deliberately name no ADR — they are this plan's
+      own tradeoffs, not decisions expensive to reverse elsewhere. ADR-005, 007 and 008 are
+      cited from the spec and §2.1 rather than §1, which the task does not require.)*
 
 ## 9. Manual verification script
 
