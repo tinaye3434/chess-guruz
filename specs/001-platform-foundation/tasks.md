@@ -20,8 +20,10 @@ dependencies are unresolved.
 
 - [ ] `T-001-02` **infra** — pnpm workspace (`backend`, `frontend`, `packages/shared`),
       strict `tsconfig`, ESLint with the Article 2/13 bans (`new Date()`, `Date.now()`,
-      `Decimal`), Prettier, `.nvmrc` (Node 20), `.env.example` with every key from
-      `plan.md` §10 · refs `infra` · done when: `pnpm -w typecheck` passes on the empty
+      `Decimal`), Prettier, `.nvmrc` + `engines.node` + `packageManager` (Node 24 LTS),
+      `.env.example` with every key from `plan.md` §10 · refs `infra` · done when:
+      `node -v` matches `.nvmrc`, an install under a mismatched major fails
+      (`engine-strict=true` in `.npmrc`), `pnpm -w typecheck` passes on the empty
       workspace and `pnpm lint` fails on a file containing `new Date()` under
       `backend/src/**` but not inside `club-clock.ts`.
 - [ ] `T-001-03` **infra** — Docker Compose: `db` (Postgres 16 + volume), `api`, `web`,
