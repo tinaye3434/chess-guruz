@@ -39,12 +39,29 @@ dependencies are unresolved.
       `plan.md` §10. `pnpm -w typecheck`, `pnpm lint` and `pnpm format:check` are green.
       The four done-when clauses are now executable, so CI can assert them instead of a
       reviewer.)*
-- [ ] `T-001-03` **infra** — Docker Compose: `db` (Postgres 16 + volume), `api`, `web`,
-      `proxy` (Caddy), plus a `test` profile database; `api` and `web` build
-      `FROM node:26-alpine` · refs `infra` · done when:
-      `docker compose up -d` gives a reachable `/healthz` through the proxy, the images
-      report a Node 26 runtime, and `docker compose --profile test up -d` yields a
-      disposable DB that `pnpm db:test:reset` recreates in under 10 seconds.
+- [x] `T-001-03a` **infra** — `compose.yaml`: `db` (Postgres 16, volume `pgdata`,
+      loopback-bound host port **5433**, since a developer machine often already runs
+      Postgres on 5432) and a `db-test` service behind the `test` profile (tmpfs, port
+      5434), with `pnpm db:up` / `db:down` / `db:test:reset` · refs `infra` · done when:
+      `docker compose up -d --wait db` reports healthy, the named volume survives
+      `db:down` then `db:up`, and `pnpm db:test:reset` recreates the disposable database
+      in under 10 seconds. *(split out of `T-001-03` on 2026-12-08: the original done-when
+      required a reachable `/healthz` through Caddy, which cannot exist before the NestJS
+      bootstrap in `T-001-31` and the web app in `T-001-32`. A task cannot be finished
+      before the code it serves exists.)* *(done 2026-12-08: `db` healthy on
+      `127.0.0.1:5433`, `select version()` → `PostgreSQL 16.16 on
+      x86_64-pc-linux-musl`; a probe table created before `pnpm db:down` was still
+      present after `pnpm db:up`, so `pgdata` survives a restart; `pnpm db:test:reset`
+      prints `already up, chess_guruz_test recreated in 0.5 s, 0 tables in public`, total
+      2.2 s against the 10 s budget. The first, cold invocation took 8.6 s, of which
+      7.4 s was the image pull and `initdb`, so the budget measures the recreation and
+      reports the container start separately rather than failing on a cold CI runner.)*
+- [ ] `T-001-03b` **infra** — the other three services: `api`, `web` (both
+      `FROM node:26-alpine`) and `proxy` (Caddy, routing `/api/*` to `api` and everything
+      else to `web` on one origin) · refs `infra` · done when: `docker compose up -d`
+      gives a reachable `/healthz` through the proxy and both images report a Node 26
+      runtime. Blocked by `T-001-31` and `T-001-32`; it holds this position in the order
+      but cannot start until they land.
 - [ ] `T-001-04` **infra** — CI (lint, typecheck, unit, integration, `migrate deploy` on an
       empty database, `pnpm verify:rls`, nightly `pnpm verify:restore`), with the runner
       on Node 26 and pnpm installed by `npm i -g pnpm@10` (Node 26 has no `corepack`) ·

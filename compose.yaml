@@ -1,0 +1,82 @@
+# Docker Compose for the club's single host (ADR-006, plan.md §10).
+#
+# T-001-03a lands the two database services: `db` for development and `db-test`
+# behind the `test` profile, which integration tests start on demand. `api`, `web`
+# and `proxy` arrive in T-001-03b, when there is an application to put inside them
+# — a container that exists to serve a `/healthz` nobody has written yet is not a
+# deliverable, it is a placeholder pretending to be one.
+#
+# Ports bind to 127.0.0.1, not 0.0.0.0. A database published to every network the
+# laptop joins is a mistake that announcement does not cover; on the VPS these
+# services are reached over the compose network and publish nothing at all.
+name: chess-guruz
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      # The owner role runs migrations; the runtime role and its RLS policies are
+      # created by migration 0006 (T-001-10), not by this file, so that the
+      # privileges live in version control instead of in an init script.
+      POSTGRES_USER: chess_guruz_owner
+      POSTGRES_DB: chess_guruz
+      # Development default only. The host supplies the real value through its
+      # `.env`; nothing in this file is a production secret.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      # A fixed collation, so an `ORDER BY` that passes a test on this laptop
+      # behaves the same way on the VPS.
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+    ports:
+      # 5433, not 5432: a developer machine very often already runs a native
+      # Postgres, and a compose file that fails on `up` because of that is a
+      # compose file people work around instead of using. Inside the network the
+      # port is still 5432; on the VPS nothing is published at all.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # `pg_isready` succeeds once the server accepts connections, and `start_period`
+      # keeps the initialisation phase's slow seconds from counting as failures. With
+      # both in place `docker compose up --wait` means "ready", not "probably starting".
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U chess_guruz_owner -d chess_guruz -h 127.0.0.1 || exit 1',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # Disposable integration database (plan.md §9). Started only by
+  # `docker compose --profile test ...` and by `pnpm db:test:reset`.
+  db-test:
+    profiles: ['test']
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: chess_guruz_owner
+      POSTGRES_DB: chess_guruz_test
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+    ports:
+      # 5434, so a test run never touches the development database (5433) even
+      # when both are up at once.
+      - '127.0.0.1:5434:5432'
+    # In memory, not on disk: a test database that survives is a test database
+    # that eventually carries state from three branches ago.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U chess_guruz_owner -d chess_guruz_test -h 127.0.0.1 || exit 1',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  pgdata:

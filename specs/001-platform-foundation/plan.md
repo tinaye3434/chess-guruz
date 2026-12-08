@@ -742,6 +742,13 @@ format(2147483, "USD")                      = "USD 21,474.83"
 cookie same-site. `api` and `web` are built `FROM node:26-alpine`, so the runtime in
 production is the same LTS line that `engines.node` demands.
 
+The database half ships first (`T-001-03a`): `db` plus a tmpfs-backed `db-test` behind
+the `test` profile, published on host ports 5433 and 5434 rather than 5432, because a
+development machine that already runs Postgres is not a reason to work around the
+compose file. `api`, `web` and `proxy` follow in `T-001-03b`, once there is an
+application to put in them — a container whose only job is to answer a `/healthz` nobody
+has written yet is a placeholder pretending to be a deliverable.
+
 **Deployment order.** `pnpm -w build` → `migrate deploy` → restart `api` → restart `web`.
 Migrations must be backward-compatible for one deploy cycle: the old process must still
 work against the new schema, because there is a window where both run.
