@@ -20,6 +20,8 @@ the specification, plan and decisions that justify each task sit beside it.
 ## Quick start
 
 ```bash
+git clone https://github.com/tinaye3434/chess-guruz.git
+cd chess-guruz
 npm i -g pnpm@10
 pnpm install
 cp .env.example .env      # fake values are enough for local work; .env is git-ignored
@@ -45,14 +47,17 @@ pnpm test             # Vitest: unit tests, then integration against the disposa
 ```
 
 `pnpm test:fresh` recreates the disposable database and then runs the tests, which is the
-order CI will use. Integration tests read `TEST_DATABASE_URL` and refuse any database not
+order CI uses. Integration tests read `TEST_DATABASE_URL` and refuse any database not
 named `chess_guruz_test`, so a test run cannot be pointed at the development data by a
 copy-paste.
 
-`.github/workflows/ci.yml` runs the first five on every push. Turning them into merge
-blockers is a branch-protection setting on the host, tracked in `T-001-04a`. The test
-stage is not in the workflow yet: `T-001-04b` adds it, along with `migrate deploy` and
-`verify:rls` once those scripts exist.
+`.github/workflows/ci.yml` runs two jobs on every push. `checks` runs formatting,
+typecheck, lint and the scaffold proof; `database` recreates the disposable database,
+applies every committed migration to it and then runs the tests — so "the migration
+applies from an empty database" is a status check rather than a claim in a code review.
+Turning both into merge blockers is a ruleset on the host, tracked in `T-001-04a`.
+`verify:rls` (`T-001-10`) and the nightly restore (`T-001-42`) join them once their
+scripts exist.
 
 ## Layout
 
