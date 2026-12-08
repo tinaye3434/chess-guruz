@@ -89,7 +89,10 @@ dependencies are unresolved.
       behind them existed — the `database` job now installs, recreates the disposable
       database, applies every migration and runs `pnpm test` against it. The unit-test stage
       waits for the first unit test rather than shipping a step that exits non-zero on an
-      empty project; `verify:rls` waits on `T-001-10` and the nightly restore on `T-001-42`.)*
+      empty project; `verify:rls` waits on `T-001-10` and the nightly restore on `T-001-42`.
+      Green on the first push that carried them — run #6, `c100c3e`, 36 s in total:
+      `checks` 31 s, `database` 31 s with steps 6–8 (`Recreate the disposable database`,
+      `Apply migrations`, `Tests`) all `success`.)*
 
 ## 2. Data layer
 
@@ -147,7 +150,9 @@ dependencies are unresolved.
       dropping the schema produced the named fix
       ``run `pnpm db:test:reset && pnpm db:test:migrate` `` instead of passing over an empty
       set. `prisma migrate reset` was refused by the CLI's own consent gate and not forced —
-      the full-reset evidence comes from the disposable database instead.)*
+      the full-reset evidence comes from the disposable database instead. The same migration
+      then applied from zero on the CI runner: run #6 (`c100c3e`), `Apply migrations` and
+      `Tests` both `success`.)*
 - [ ] `T-001-06` — migration `0002_identity`: `user_account`, `session`, `invitation`,
       `password_reset_token`, `sign_in_attempt` · refs `BR-001-06`, `BR-001-07`,
       `BR-001-09`, `BR-001-11` · done when: migrate up/down clean on an empty database and
