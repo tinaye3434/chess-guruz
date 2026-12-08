@@ -88,6 +88,26 @@ dependencies are unresolved.
 
 ## 2. Data layer
 
+- [x] `T-001-05a` — the test harness `T-001-05` is written against: `vitest` + `pg` in
+      `backend/`, a `vitest.config.ts` with `unit` and `integration` projects, a `test`
+      script in each workspace that has tests plus `pnpm test` / `pnpm test:fresh` at the
+      root, and `TEST_DATABASE_URL` in plan.md §10, `.env.example` and
+      `REQUIRED_ENV_KEYS` · refs `infra` · done when: `pnpm test` runs against the
+      disposable database, its first test asserts `current_database()` is
+      `chess_guruz_test`, and a run pointed anywhere else fails before a single test. *(split
+      from `T-001-05` on 2026-12-08: its done-when names a test, and there was no runner,
+      no `TEST_DATABASE_URL` and no root `test` script — the same shape of gap as
+      `T-001-03` and `T-001-04`. `TEST_DATABASE_URL` is a three-file change, not one:
+      `verify-scaffold` compares plan.md §10 against `.env.example` in both directions, so
+      adding the key to one and not the other turns CI red, and the whole addition has to
+      be one commit.)* *(done 2026-12-08: `vitest 5.1.2` + `pg 8.23.1` as backend
+      devDependencies; `pnpm test` → 4/4 on the `integration` project in 1.5 s;
+      `verify:scaffold` → `8/8 claims hold`, `12 keys`. Both guards were run, not assumed:
+      with `TEST_DATABASE_URL` pointed at `127.0.0.1:5433/chess_guruz` the run exits 1 with
+      `points at database "chess_guruz"; integration tests run only against
+      "chess_guruz_test"`, and with `.env` moved aside it exits non-zero with
+      `TEST_DATABASE_URL is not set`. `unit` is a separate project so no unit test ever
+      needs Docker.)*
 - [ ] `T-001-05` — migration `0001_organisation_person`: `organization`,
       `organization_setting`, `person`, `contact_point` · refs `BR-001-03`, `BR-001-05`,
       `BR-001-28` · done when: `migrate deploy` and a full reset both run clean, and a test

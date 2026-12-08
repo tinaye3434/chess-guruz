@@ -18,6 +18,8 @@
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose --profile test down",
     "db:test:reset": "node scripts/db-test-reset.mjs",
+    "test": "pnpm -r test",
+    "test:fresh": "pnpm db:test:reset && pnpm -r test",
     "verify:scaffold": "node scripts/verify-scaffold.mjs"
   },
   "devDependencies": {

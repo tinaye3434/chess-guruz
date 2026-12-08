@@ -25,6 +25,8 @@ pnpm install
 cp .env.example .env      # fake values are enough for local work; .env is git-ignored
 pnpm db:up                # PostgreSQL 16 on 127.0.0.1:5433
 pnpm verify:scaffold      # proves the tooling itself, 8 claims
+pnpm db:test:reset        # disposable database on 127.0.0.1:5434, for the tests
+pnpm test                 # Vitest
 ```
 
 `pnpm dev` does not exist yet. `api` and `web` arrive in `T-001-03b`, and a script that
@@ -38,10 +40,18 @@ pnpm typecheck        # tsc across every workspace, no emit
 pnpm lint             # ESLint, including the bans in docs/conventions.md
 pnpm verify:scaffold  # lint bans fire, engine gate refuses, .env.example complete
 pnpm db:test:reset    # recreates the disposable database, budgeted at 10 s
+pnpm test             # Vitest: unit tests, then integration against the disposable database
 ```
 
-`.github/workflows/ci.yml` runs the same five on every push. Turning them into merge
-blockers is a branch-protection setting on the host, tracked in `T-001-04a`.
+`pnpm test:fresh` recreates the disposable database and then runs the tests, which is the
+order CI will use. Integration tests read `TEST_DATABASE_URL` and refuse any database not
+named `chess_guruz_test`, so a test run cannot be pointed at the development data by a
+copy-paste.
+
+`.github/workflows/ci.yml` runs the first five on every push. Turning them into merge
+blockers is a branch-protection setting on the host, tracked in `T-001-04a`. The test
+stage is not in the workflow yet: `T-001-04b` adds it, along with `migrate deploy` and
+`verify:rls` once those scripts exist.
 
 ## Layout
 

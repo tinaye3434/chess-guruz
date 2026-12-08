@@ -49,6 +49,8 @@ Each addition states its operational cost, because Article 9 requires it.
 | `zod` + `nestjs-zod` | shared + backend | One schema source for DTOs and the error envelope |
 | `@tanstack/react-query` | frontend | Client-side cache only; no server-side component |
 | `pino` via `nestjs-pino` | backend | Structured logs carrying the Article 8 redaction hook |
+| `vitest` | backend, shared (dev only) | Test runner; CI installs it and runs it, nothing ships it to production |
+| `pg` | backend | The Prisma 7 driver adapter's client (`T-001-05`) **and** the test harness's connection (`T-001-05a`) — one dependency for both, so schema assertions do not need a generated client to exist first |
 | Caddy container | host | One more process to keep patched; it owns TLS certificates |
 
 Nothing else is added: no broker, no cache, no second datastore, no search engine, no
@@ -693,7 +695,12 @@ fails loudly if a policy or grant is missing.
 - **Unit** (Vitest, backend `src/**/*.spec.ts`, `packages/shared`) — one per business
   rule, with hand-computed figures where a number is involved (Article 10).
 - **Integration** (Vitest + Supertest against a disposable Postgres from
-  `docker compose --profile test`) — API + Prisma + RLS + transactions.
+  `docker compose --profile test`) — API + Prisma + RLS + transactions. The Vitest config
+  keeps `unit` and `integration` as separate projects, so no unit test needs Docker, and
+  the integration project's `globalSetup` refuses to run unless `TEST_DATABASE_URL` names
+  `chess_guruz_test` (`T-001-05a`). The development database differs from the test one by
+  a port and a name; a suite that empties tables and a copy-paste slip between the two is
+  how a volunteer loses a season of records.
 - **E2E** (Playwright) — only journeys that move money or stock; 001 has none, so the
   Playwright suite here covers sign-in, setup, person creation and document rendering,
   which are the seams every money journey will later pass through.
@@ -758,7 +765,9 @@ work against the new schema, because there is a window where both run.
 `RECOVERY_CODE_PEPPER`, `SESSION_COOKIE_SECRET` (independent of the session table so a
 cookie can be invalidated host-wide), `PUBLIC_ORIGIN`, `MAIL_FROM`, `SMTP_URL`,
 `SESSION_IDLE_MINUTES=480`, `SESSION_ABSOLUTE_DAYS=30`, `IDEMPOTENCY_TTL_DAYS=7`,
-`INVITATION_TTL_HOURS=72`. `.env.example` carries every key with a fake value.
+`INVITATION_TTL_HOURS=72`, and `TEST_DATABASE_URL` — the disposable database on port 5434,
+read only by the test harness, which refuses any database not named `chess_guruz_test`.
+`.env.example` carries every key with a fake value.
 
 **Backups.** Nightly `pg_dump --format=custom` at 02:00 club time, gzipped, kept 14 days
 on-host and copied off-host immediately. A restore drill (`pnpm verify:restore`) runs
