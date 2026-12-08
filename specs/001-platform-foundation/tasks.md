@@ -91,13 +91,20 @@ dependencies are unresolved.
 - [ ] `T-001-05` — migration `0001_organisation_person`: `organization`,
       `organization_setting`, `person`, `contact_point` · refs `BR-001-03`, `BR-001-05`,
       `BR-001-28` · done when: `migrate deploy` and a full reset both run clean, and a test
-      asserts `information_schema.columns` for `person` contains no date-of-birth column.
+      asserts `information_schema.columns` for `person` contains no date-of-birth column and
+      that `pg_enum` for `contact_point_type` holds exactly `email` and `phone`.
       Constraint discovered 2026-12-08: the `prisma` dist-tag **`latest` currently
       resolves to `8.0.0-rc.40`**, a release candidate (the last stable line, `7.10.1`,
       sits under `prev`), so the dependency is pinned explicitly in
       `backend/package.json` and never added with `@latest`. Prisma 7 is ESM-only and
       needs `prisma.config.ts` plus a driver adapter (`@prisma/adapter-pg`), which is
       what turns `SET LOCAL app.org_id` into a per-transaction concern for `T-001-14`.
+      *(`OQ-002-03` resolved 2026-12-08 by **ADR-008**: no postal address in MVP, so
+      `ContactPointType` is `email | phone` and `contact_point` gains no address columns.
+      The decision had to land here rather than in 002's plan, because this migration
+      creates the enum — deferring it would have shipped a `postal` value that
+      `BR-002-07`'s five fields cannot fit, and un-shipping an enum value after rows exist
+      is a migration rather than a line.)*
 - [ ] `T-001-06` — migration `0002_identity`: `user_account`, `session`, `invitation`,
       `password_reset_token`, `sign_in_attempt` · refs `BR-001-06`, `BR-001-07`,
       `BR-001-09`, `BR-001-11` · done when: migrate up/down clean on an empty database and
@@ -291,7 +298,7 @@ pagination contract.
       restore, rotate secrets, **break-glass recovery**, TLS renewal) · refs `US-001-12`,
       `BR-001-24` · done when: a person who has never seen the system restores a backup using
       only the runbook, evidenced by one timed rehearsal recorded in the PR.
-- [ ] `T-001-45` — update `docs/decisions/README.md` so ADR-001–006 each resolve to a file
+- [ ] `T-001-45` — update `docs/decisions/README.md` so ADR-001–008 each resolve to a file
       and every `plan.md` §1 decision names one · refs `infra` · done when: every ADR
       referenced in `plan.md` §1 resolves to an existing file.
 

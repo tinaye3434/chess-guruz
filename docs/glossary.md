@@ -40,7 +40,7 @@ types and API payloads (camelCase in code, snake_case in the database).
 | Guardian | `guardian` | An adult responsible for a junior member. Modelled as a `guardianship` link between two persons, not a text field. |
 | Junior | `isJunior` | A person the club treats as below its adult-age threshold. Always a **manual classification** on the membership or registration that needs it, never derived from a stored age and never derived from a date of birth. No age value of any kind is stored in MVP (`OQ-001-07` resolved 2026-12-08, ADR-005). |
 | Household | `household` | A billing grouping of persons, usually a family, used for family memberships and shared contacts. A household may hold at most one family membership. |
-| Contact point | `contactPoint` | A single phone number, email or postal address belonging to a person, with a type and a primary flag. Multiple per person. |
+| Contact point | `contactPoint` | A single phone number or email address belonging to a person, with a type and a primary flag. Multiple per person. **No postal address is stored in MVP** (`OQ-002-03` resolved 2026-12-08, ADR-008). |
 | Consent | `consent` | Recorded permission for a specific purpose (photography, data processing, communications), with who consented, when, and for which person — including a guardian consenting for a junior. |
 | Member number | `memberNumber` | Human-readable identifier for a member, unique **per organisation**, assigned on first membership. Never reused. |
 

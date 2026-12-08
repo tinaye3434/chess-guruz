@@ -50,6 +50,9 @@ memberships to, `008` sells to and `009` registers for a tournament.
   actually answered.
 - `US-002-03` — As a **secretary**, I can add a postal address when a form requires one
   and leave it out otherwise, so that we hold no address we have no use for.
+  *Deferred 2026-12-08 (`OQ-002-03` resolved by ADR-008): no MVP rule reads an address, so
+  the field is not built. The story keeps its ID and returns with the feature that has the
+  form.*
 - `US-002-04` — As a **secretary**, I can flag a person as a junior and link one or more
   guardians to them, so that a child's record is complete without ever recording a
   birthday.
@@ -80,7 +83,8 @@ memberships to, `008` sells to and `009` registers for a tournament.
 **In scope**
 
 - The full person record: given, family and preferred name; any number of contact points
-  (phone, email, postal address) with at most one primary per type.
+  (phone and email — **no postal address in MVP**, ADR-008) with at most one primary per
+  type.
 - Junior status as a manual flag, and guardian links with a relationship type and a date
   range (`BR-002-08`–`BR-002-13`, ADR-007).
 - Households that group people, each naming exactly one billing contact.
@@ -133,8 +137,8 @@ UI wording. If a rule has a threshold, name the threshold.
 **Contact points**
 
 - `BR-002-04` — A person may hold any number of contact points. At most one contact point
-  per type (phone, email, postal) may be flagged primary; setting a second primary demotes
-  the first.
+  per type (phone, email) may be flagged primary; setting a second primary demotes the
+  first.
 - `BR-002-05` — Email addresses are unique per organisation, compared case-insensitively.
   Reusing one is refused, and the refusal names the person already holding it.
 - `BR-002-06` — Phone numbers are stored in a normalised form (digits with country code)
@@ -142,6 +146,9 @@ UI wording. If a rule has a threshold, name the threshold.
   `077 123 4567`, `0771234567` and `+263 77 123 4567` find the same person.
 - `BR-002-07` — A postal address is optional and holds only what a form actually requires:
   line 1, line 2, suburb, city, postal code. No address is required to create a person.
+  *Deferred 2026-12-08 (`OQ-002-03` resolved by ADR-008): no MVP rule reads an address, and
+  five fields do not fit the foundation's `contact_point.value`. When this rule is
+  implemented it arrives as structured columns, in the feature that owns the form.*
 
 **Age and junior status** (ADR-007)
 
@@ -425,10 +432,14 @@ eyes the club does not have.
   covered still exists (a photograph, a season's results), and no longer. This needs a
   written schedule, not a code choice; noted for `013` where communications and retention
   actually bite.
-- `OQ-002-03` — **Do we collect postal addresses at all in MVP?** — *status: open, decided at
-  review.* Currently recorded as optional (`BR-002-07`) on the strength of "some entry forms
-  ask for one". If nothing in the MVP prints an address, the field should be dropped rather
-  than kept for a form we do not use — Article 8 cuts both ways.
+- `OQ-002-03` — **Do we collect postal addresses at all in MVP?** — *status: resolved
+  2026-12-08 — excluded, ADR-008.* No MVP rule reads an address, so none is stored: the
+  foundation's `contact_point` carries `email` and `phone` only, and `US-002-03` /
+  `BR-002-07` are deferred rather than deleted. Five address fields could not fit the
+  single `value` column anyway, and the foundation's migration `0001` is written before
+  this spec is approved — so the decision belongs there, where the table is. Reintroduction
+  is cheap and structured: `ALTER TYPE contact_point_type ADD VALUE 'postal'` plus the
+  columns, in whatever feature has a form that needs them.
 - `OQ-002-04` — **Medical notes, allergies and emergency instructions for juniors** — *status:
   open, out of scope, needs its own feature.* A club night genuinely needs "who do I ring,
   and what must I know about this child". That data is more sensitive than anything 002

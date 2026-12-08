@@ -135,15 +135,16 @@ model ContactPoint {
 enum ContactPointType {
   email
   phone
-  postal
+  // No `postal`: an address needs five fields and no MVP rule reads one (ADR-008).
 }
 ```
 
 **Deliberately absent:** no date of birth, **no age signal of any kind** (no birth year, no
 age band — `BR-001-28`, `OQ-001-07`), no membership fields, no household or guardian link,
-no address beyond the organisation's own. 002 extends `person`; it must not create a second
-person table (spec §5, `BR-001-28`). Age, if a later feature ever needs it, belongs on that
-feature's own entry record — never here.
+**no postal address of any kind** (`OQ-002-03` resolved by ADR-008 — the only address in the
+platform is the organisation's own, which `ORG` documents print). 002 extends `person`; it
+must not create a second person table (spec §5, `BR-001-28`). Age, if a later feature ever
+needs it, belongs on that feature's own entry record — never here.
 
 ### 2.1 Identity and sessions
 
