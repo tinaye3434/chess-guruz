@@ -20,20 +20,27 @@ dependencies are unresolved.
 
 - [ ] `T-001-02` **infra** — pnpm workspace (`backend`, `frontend`, `packages/shared`),
       strict `tsconfig`, ESLint with the Article 2/13 bans (`new Date()`, `Date.now()`,
-      `Decimal`), Prettier, `.nvmrc` + `engines.node` + `packageManager` (Node 24 LTS),
-      `.env.example` with every key from `plan.md` §10 · refs `infra` · done when:
-      `node -v` matches `.nvmrc`, an install under a mismatched major fails
-      (`engine-strict=true` in `.npmrc`), `pnpm -w typecheck` passes on the empty
-      workspace and `pnpm lint` fails on a file containing `new Date()` under
-      `backend/src/**` but not inside `club-clock.ts`.
+      `Decimal`), Prettier, `.nvmrc` (`26`) + `engines.node` (`>=26.0.0 <27.0.0`) +
+      `packageManager` (`pnpm@10`) for **Node 26 LTS "Lithium"** (LTS 2026-10-28,
+      maintained to 2029-04-30), `.env.example` with every key from `plan.md` §10 ·
+      refs `infra` · done when: the major of the running `node -v` equals the `.nvmrc`
+      major, an install under a mismatched major fails (`engine-strict=true` in
+      `.npmrc`), `pnpm -w typecheck` passes on the empty workspace and `pnpm lint` fails
+      on a file containing `new Date()` under `backend/src/**` but not inside
+      `club-clock.ts`. Constraint discovered 2026-12-08: **`corepack` is no longer
+      bundled with Node 26**, so `corepack enable` cannot be the install path — pnpm is
+      installed with `npm i -g pnpm@10` and pinned by `packageManager`, and CI
+      (`T-001-04`) must install it the same way.
 - [ ] `T-001-03` **infra** — Docker Compose: `db` (Postgres 16 + volume), `api`, `web`,
-      `proxy` (Caddy), plus a `test` profile database · refs `infra` · done when:
-      `docker compose up -d` gives a reachable `/healthz` through the proxy, and
-      `docker compose --profile test up -d` yields a disposable DB that
-      `pnpm db:test:reset` recreates in under 10 seconds.
+      `proxy` (Caddy), plus a `test` profile database; `api` and `web` build
+      `FROM node:26-alpine` · refs `infra` · done when:
+      `docker compose up -d` gives a reachable `/healthz` through the proxy, the images
+      report a Node 26 runtime, and `docker compose --profile test up -d` yields a
+      disposable DB that `pnpm db:test:reset` recreates in under 10 seconds.
 - [ ] `T-001-04` **infra** — CI (lint, typecheck, unit, integration, `migrate deploy` on an
-      empty database, `pnpm verify:rls`, nightly `pnpm verify:restore`) · refs `infra` ·
-      done when: a red build on any of those six checks blocks merge.
+      empty database, `pnpm verify:rls`, nightly `pnpm verify:restore`), with the runner
+      on Node 26 and pnpm installed by `npm i -g pnpm@10` (Node 26 has no `corepack`) ·
+      refs `infra` · done when: a red build on any of those six checks blocks merge.
 
 ## 2. Data layer
 
