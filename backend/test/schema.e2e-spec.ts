@@ -84,7 +84,6 @@ describe('migration 0001_organisation_person', () => {
   });
 });
 
-
 describe('migration 0002_identity', () => {
   it('has created every identity table', async () => {
     // `to_regclass` is checked one name at a time so the failure message names the missing
@@ -126,9 +125,11 @@ describe('migration 0002_identity', () => {
     ]);
     // T-001-06's done-when: exactly one table may have a nullable org_id, because an attempt
     // is recorded before its email resolves to an organisation (`BR-001-10`, `AC-001-02`).
-    expect(columns.filter((column) => column.is_nullable === 'YES').map((column) => column.table_name)).toEqual([
-      'sign_in_attempt',
-    ]);
+    expect(
+      columns
+        .filter((column) => column.is_nullable === 'YES')
+        .map((column) => column.table_name),
+    ).toEqual(['sign_in_attempt']);
   });
 
   it('stores credentials only as hashes, never as the value itself', async () => {
@@ -163,7 +164,12 @@ describe('migration 0002_identity', () => {
   });
 
   it('refuses to orphan an account or the person it names (plan.md §2.4)', async () => {
-    const constraints = await rows<{ conname: string; confdeltype: string; child: string; parent: string }>(
+    const constraints = await rows<{
+      conname: string;
+      confdeltype: string;
+      child: string;
+      parent: string;
+    }>(
       `select c.conname, c.confdeltype, t.relname as child, p.relname as parent
          from pg_constraint c
          join pg_class t on t.oid = c.conrelid
@@ -181,7 +187,9 @@ describe('migration 0002_identity', () => {
     // 'r' is RESTRICT: an account may not be deleted while a session still cites it, and a
     // person may not be deleted while an account still names them (`BR-001-11`).
     expect(constraints.filter((row) => row.confdeltype !== 'r')).toEqual([]);
-    expect(constraints.find((row) => row.child === 'user_account')?.parent).toBe('person');
+    expect(constraints.find((row) => row.child === 'user_account')?.parent).toBe(
+      'person',
+    );
   });
 
   it('offers exactly the three account states, with no deleted value to fall back on', async () => {
@@ -192,13 +200,19 @@ describe('migration 0002_identity', () => {
         where t.typname = 'account_status'
         order by e.enumsortorder`,
     );
-    expect(values.map((value) => value.enumlabel)).toEqual(['invited', 'active', 'deactivated']);
+    expect(values.map((value) => value.enumlabel)).toEqual([
+      'invited',
+      'active',
+      'deactivated',
+    ]);
   });
 
   it('records the migration as finished, not half-applied', async () => {
     const applied = await rows<{ migration_name: string }>(
       'select migration_name from _prisma_migrations where finished_at is not null and rolled_back_at is null',
     );
-    expect(applied.some((row) => row.migration_name.endsWith('_0002_identity'))).toBe(true);
+    expect(applied.some((row) => row.migration_name.endsWith('_0002_identity'))).toBe(
+      true,
+    );
   });
 });

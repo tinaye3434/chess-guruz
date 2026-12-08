@@ -178,7 +178,9 @@ dependencies are unresolved.
       `alter table user_account drop constraint user_account_person_id_fkey` failed the
       on-delete test. 0001's tenant-scoping assertion was narrowed to its own three tables —
       it had asserted that *no* `org_id` in the schema is nullable, which this migration
-      deliberately breaks once.)*
+      deliberately breaks once. One miss: `pnpm format:check` is a CI step but is not part of
+      `pnpm lint`, so CI run #9 failed on a long assertion line that Prettier wanted wrapped.
+      Four gates from now on — `format:check`, `lint`, `typecheck`, `test`.)*
 - [ ] `T-001-07` — migration `0003_rbac` with seed: 7 roles, 17 permissions, matrix v0.3
       rows · refs `BR-001-12`, `US-001-05` · done when: the seed runs twice and
       `select count(*) from permission` is unchanged the second time.
